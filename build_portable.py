@@ -10,7 +10,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
@@ -44,8 +43,11 @@ def include_helpers(app, stage):
         else:
             url = f"https://github.com/{repo}/releases/download/{tag}/{archive}"
             download = stage/archive
-            with urllib.request.urlopen(url, timeout=120) as response, download.open("wb") as out:
-                shutil.copyfileobj(response, out)
+            curl = Path(os.environ["WINDIR"])/"System32"/"curl.exe"
+            subprocess.run([str(curl), "--fail", "--location", "--silent", "--show-error",
+                            "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
+                            "--connect-timeout", "15", "--max-time", "120",
+                            "--output", str(download), url], check=True)
             with zipfile.ZipFile(download) as package:
                 matches = [p for p in package.namelist() if Path(p).name.lower() == name]
                 if len(matches) != 1:
